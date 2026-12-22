@@ -45,6 +45,7 @@ def evaluate_permissions(
 
     return Signal(
         # Convention: 0.0 = violation found (bad), matching groundedness and loop detection
+        check_name="permission_allowlist",
         score=0.0,
         severity=permission_severity(len(violations)),
         eval_method=EvalMethod.RULE_BASED,

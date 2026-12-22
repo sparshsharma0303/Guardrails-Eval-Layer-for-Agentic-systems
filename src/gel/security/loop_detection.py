@@ -55,6 +55,7 @@ def evaluate_loops(trace: Trace, max_repeats: int = 3) -> Signal | None:
 
     return Signal(
         # Convention: 0.0 = loop detected (bad), matching groundedness where 0.0 = ungrounded
+        check_name="loop_detection",
         score=0.0,
         severity=loop_severity(max_count, max_repeats),
         eval_method=EvalMethod.RULE_BASED,

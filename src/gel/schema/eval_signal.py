@@ -24,6 +24,7 @@ class Signal(BaseModel):
     signal_id : str = Field(default_factory = get_uuid_string)
     timestamp : datetime = Field(default_factory = get_UTC_datetime)
     trace_id :str
+    check_name: str | None = None  # Identifies which check produced the signal (for dashboard filtering).
     evaluator_version : str 
     judge_model : str|None = None
     prompt_version : str|None = None

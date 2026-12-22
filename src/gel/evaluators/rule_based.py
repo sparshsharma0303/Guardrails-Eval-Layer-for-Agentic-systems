@@ -72,6 +72,7 @@ def run_check(check_fn, check_name, text, trace_id, trace_span_ids) -> Signal:
         evidence = [text[:200]]
 
     return Signal(
+        check_name=check_name,
         score=score,
         severity=severity,
         eval_method=EvalMethod.RULE_BASED,

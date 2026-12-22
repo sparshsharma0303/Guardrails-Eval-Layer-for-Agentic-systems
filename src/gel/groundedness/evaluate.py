@@ -55,6 +55,7 @@ def evaluate_groundedness(
             break
 
     return Signal(
+        check_name="groundedness",
         score=groundedness_score(verdicts),
         severity=groundedness_severity(metrics),
         eval_method=EvalMethod.LLM_JUDGE,

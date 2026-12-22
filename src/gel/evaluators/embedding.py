@@ -49,6 +49,7 @@ def run_embedding_check(
         evidence = [f"reference: {reference[:200]}", f"candidate: {candidate[:200]}"]
 
     return Signal(
+        check_name="embedding_similarity",
         score=score,
         severity=severity,
         eval_method=EvalMethod.EMBEDDINGS,

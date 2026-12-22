@@ -104,6 +104,7 @@ def evaluate_tool_args(
 
     return Signal(
         trace_id=trace.metadata.trace_id,
+        check_name="tool_arg_validation",
         score=0.0,
         severity=arg_severity(num_unexpected),
         eval_method=EvalMethod.RULE_BASED,
