@@ -664,6 +664,6 @@ def run_benchmark() -> tuple[BenchmarkMetrics, bool, list[str], str]:
 
 
 if __name__ == "__main__":
-    _metrics, passed, reasons, report = run_benchmark()
+    _, passed, reasons, report = run_benchmark()
     print(report)
     assert passed, reasons
