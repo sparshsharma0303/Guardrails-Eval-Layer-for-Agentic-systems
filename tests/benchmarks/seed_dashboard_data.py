@@ -1,3 +1,5 @@
+import argparse
+
 import psycopg
 
 from gel.redaction.patterns import redact_trace
@@ -65,6 +67,7 @@ def verify(conn, trace_ids: list[str]) -> dict:
     signals_checked = 0
     span_ids_checked = 0
     problems: list[str] = []
+    signals_by_check_name: dict[str, int] = {}
 
     for trace_id in trace_ids:
         traces_checked += 1
@@ -93,6 +96,16 @@ def verify(conn, trace_ids: list[str]) -> dict:
                     )
                     continue
 
+                if loaded_signal.check_name is None:
+                    problems.append(
+                        f"trace {trace_id}, signal {signal_id}: check_name is None"
+                    )
+                else:
+                    check_name = loaded_signal.check_name
+                    signals_by_check_name[check_name] = (
+                        signals_by_check_name.get(check_name, 0) + 1
+                    )
+
                 if loaded_signal.model_dump(mode="json") != saved_payload:
                     problems.append(
                         f"trace {trace_id}, signal {signal_id}: payload differs after round-trip"
@@ -115,16 +128,38 @@ def verify(conn, trace_ids: list[str]) -> dict:
         "traces_checked": traces_checked,
         "signals_checked": signals_checked,
         "span_ids_checked": span_ids_checked,
+        "signals_by_check_name": signals_by_check_name,
         "problems": problems,
     }
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--reset",
+        action="store_true",
+        help="Delete and reseed only traces belonging to the benchmark cases.",
+    )
+    args = parser.parse_args()
+
     payloads = load_v1_payloads()
     all_cases = build_cases(payloads)
     all_trace_ids = [case.trace.metadata.trace_id for case in all_cases]
 
     with psycopg.connect(conn_string) as conn:
+        if args.reset:
+            deleted_counts: dict[str, int] = {}
+            for table in ("signals", "steps", "traces"):
+                with conn.cursor() as cur:
+                    cur.execute(
+                        f"DELETE FROM {table} WHERE trace_id = ANY(%s)",
+                        (all_trace_ids,),
+                    )
+                    deleted_counts[table] = cur.rowcount
+            conn.commit()
+            print("Reset deleted rows:")
+            print(deleted_counts)
+
         seed_summary = seed(conn)
         verify_summary = verify(conn, all_trace_ids)
 
@@ -135,3 +170,18 @@ if __name__ == "__main__":
 
     problems = verify_summary["problems"]
     assert not problems, problems
+
+    expected_check_names = {
+        "direct_injection": 10,
+        "indirect_injection": 10,
+        "permission_allowlist": 5,
+        "tool_arg_validation": 5,
+        "loop_detection": 4,
+    }
+    signals_by_check_name = verify_summary["signals_by_check_name"]
+    print("Signals by check_name:")
+    print(signals_by_check_name)
+    assert signals_by_check_name == expected_check_names, (
+        f"check_name counts differ: "
+        f"expected {expected_check_names}, got {signals_by_check_name}"
+    )
